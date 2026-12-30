@@ -9,10 +9,12 @@ Movia 的公开分发与自动更新仓库，只存放安装包与 updater 清�
 
 下载最新 Release 的 `.dmg`，把 `Movia.app` 拖入「应用程序」。
 
-当前构建使用本机自签名证书，未经 Apple 公证。首次打开若提示无法验证开发者：
-- 右键 `Movia` → 打开；或
-- 打开「系统设置 → 隐私与安全性」，点击「仍要打开」；或
-- 终端执行：`xattr -dr com.apple.quarantine /Applications/Movia.app`
+当前构建使用本机自签名证书，未经 Apple 公证。首次打开若提示「未打开 Movia.app / Apple 无法验证…」：
+1. 点击「完成」（不要点「移到废纸篓」）；
+2. 打开「系统设置 → 隐私与安全性」，在底部「安全性」处点击「仍要打开」，按提示输入密码或触控 ID 后再点「打开」；或
+3. 在终端执行：`xattr -dr com.apple.quarantine /Applications/Movia.app`，之后正常双击打开。
+
+通过应用内自动更新安装的版本不会带隔离属性，无需重复放行。
 
 ## 自动更新
 
