@@ -15,6 +15,20 @@ Movia 的公开分发与自动更新仓库，只存放安装包与 updater 清�
 3. 首次启动按欢迎页提示：打开「系统设置 → 隐私与安全性 → 辅助功能」勾选 Movia（可选：输入监控，用于 Esc 取消），然后回到 Movia 点「重启引擎」。
 4. 后续更新：设置 → 关于 → 软件更新。应用内更新包带 minisign 签名校验，下载不带隔离属性，无需重复放行。
 
+## 让 AI 助手 / 命令行安装
+
+把下面这句话发给本机 AI 助手（能执行命令的 Agent）：
+
+> 请按 https://raw.githubusercontent.com/Codennnn/Movia-Releases/main/install.md 的说明帮我安装 Movia。需要我本人操作的步骤先停下来提示我。
+
+也可以自己在终端运行：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Codennnn/Movia-Releases/main/install.sh | bash
+```
+
+脚本会校验 SHA-256、安装到「应用程序」并启动 Movia；最后一步「辅助功能」授权仍需你本人在系统设置里完成。给 Agent 的完整说明见 [install.md](install.md)。
+
 ## 自动更新
 
 Movia 内置自动更新：设置 → 关于 → 软件更新。
