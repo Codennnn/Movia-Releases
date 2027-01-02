@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/Codennnn/Movia-Releases/main/instal
 | `--dry-run` | 只解析版本与下载地址，不下载不安装 |
 | `--allow-missing-checksum` | Release 缺少 `SHA256SUMS` 时仍然安装（不推荐，见红线） |
 
-脚本会依次：解析最新 Release → 下载 DMG → 用同一 Release 的 `SHA256SUMS` 校验 SHA-256 → 挂载 DMG → 校验 bundle id（`com.movia.app`）与 `codesign` 签名 → 退出运行中的旧实例 → 拷贝到安装目录（先暂存再原子替换，失败回滚旧版本）→ 启动 Movia。
+脚本会依次：解析最新 Release → 下载 DMG → 用同一 Release 的 `SHA256SUMS` 校验 SHA-256 → 挂载 DMG → 校验 bundle id（`com.movia.app`）与 `codesign` 签名（并钉死签名者必须是自签证书「Movia Dev」，防止 Release 被替换成其它身份签名的包） → 退出运行中的旧实例 → 拷贝到安装目录（先暂存再原子替换，失败回滚旧版本）→ 启动 Movia。
 
 脚本**不会**：关闭 SIP/Gatekeeper、修改 TCC 数据库、使用 `sudo`、动 `~/Library/Application Support/com.movia.app/` 里的配置。
 

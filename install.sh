@@ -20,6 +20,8 @@
 #
 # 设计边界（不要改）:
 #   - 只从官方 GitHub Releases 或显式指定的镜像下载；下载后必须通过 SHA256SUMS 校验（缺失默认拒绝）。
+#   - 应用必须由自签证书「Movia Dev」签名（证书指纹钉死在下方 MOVIA_SIGNER_SHA1），
+#     防止 Release 被替换成用其它身份重新签名的包；换证书时同步修改这里与 docs/updater-release.md §2。
 #   - 不关闭 SIP / Gatekeeper，不修改 TCC 数据库，不需要 sudo。
 #   - 辅助功能授权无法由脚本完成：安装后由用户在「系统设置 → 隐私与安全性 → 辅助功能」手动勾选。
 #   - 退出码 0 只表示已安装并启动，不代表已获得辅助功能授权（看输出的 accessibility=）。
@@ -28,6 +30,10 @@ set -u
 REPO="${MOVIA_REPO:-Codennnn/Movia-Releases}"
 WEB_ROOT="https://github.com/$REPO"
 API_ROOT="https://api.github.com/repos/$REPO"
+
+# 签名者身份与证书 SHA-1（security find-certificate -c "Movia Dev" -p | openssl x509 -noout -fingerprint -sha1）。
+MOVIA_SIGNING_IDENTITY="Movia Dev"
+MOVIA_SIGNER_SHA1="A6810BCC29BFEDB2F65DEC08D3F95D87FD99E439"
 
 TAG=""
 VERSION=""
@@ -50,6 +56,14 @@ TMP=""
 log() { printf 'movia-install: %s\n' "$*" >&2; }
 die() { printf 'movia-install: 错误: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "缺少系统命令: $1"; }
+
+# 签名校验：封存完整（--deep --strict）且签名者就是钉死的「Movia Dev」证书。
+# 只做 --verify 的话，任何有效签名（包括 ad-hoc）都能通过；SHA256SUMS 与 DMG 同源，只防损坏不防替换。
+verify_signature() {
+  codesign --verify --deep --strict "$1" >/dev/null 2>&1 || return 1
+  codesign --verify --deep --strict \
+    -R="certificate leaf = H\"$MOVIA_SIGNER_SHA1\"" "$1" >/dev/null 2>&1
+}
 
 usage() {
   cat <<'EOF'
@@ -306,8 +320,8 @@ BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$SRC_APP/Co
 EXEC_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$SRC_APP/Contents/Info.plist" 2>/dev/null || true)"
 [ -n "$EXEC_NAME" ] || EXEC_NAME="movia"
 
-codesign --verify --deep --strict "$SRC_APP" >/dev/null 2>&1 \
-  || die "应用签名校验失败（下载可能损坏或被改动），拒绝安装"
+verify_signature "$SRC_APP" \
+  || die "应用签名校验失败：下载内容可能损坏、被改动，或不是由「$MOVIA_SIGNING_IDENTITY」签名的官方构建，拒绝安装"
 
 # ---------- 选择安装目录 ----------
 
@@ -384,8 +398,8 @@ rm -rf "$STAGE"
 # curl 下载的文件不带隔离属性；这里防御性清理一次（不触碰 SIP / Gatekeeper 全局设置）
 xattr -dr com.apple.quarantine "$APP_DEST" >/dev/null 2>&1 || true
 
-codesign --verify --deep --strict "$APP_DEST" >/dev/null 2>&1 \
-  || log "警告: 安装后签名校验失败，应用可能无法正常启动: $APP_DEST"
+verify_signature "$APP_DEST" \
+  || log "警告: 安装后签名校验失败（应为「$MOVIA_SIGNING_IDENTITY」签名），应用可能无法正常启动: $APP_DEST"
 
 hdiutil detach "$MOUNT" -quiet >/dev/null 2>&1 || hdiutil detach "$MOUNT" -force -quiet >/dev/null 2>&1 || true
 MOUNT=""
